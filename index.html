@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deployify — Hospede seus sites</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================
+       TOKENS
+    ===================================================== */
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #111118;
+      --card:      #16161f;
+      --border:    #2a2a3a;
+      --border-hl: #4a4a6a;
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --success:   #22d3a0;
+      --danger:    #ff5c7a;
+      --warn:      #f59e0b;
+      --text:      #e8e8f0;
+      --muted:     #7070a0;
+      --mono:      'JetBrains Mono', monospace;
+      --sans:      'Space Grotesk', sans-serif;
+      --radius:    12px;
+      --radius-sm: 8px;
+      --shadow:    0 4px 32px rgba(108,99,255,.12);
+    }
+
+    /* =====================================================
+       RESET & BASE
+    ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: var(--sans); cursor: pointer; border: none; }
+    input, textarea { font-family: var(--sans); }
+
+    /* =====================================================
+       SCROLLBAR
+    ===================================================== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border-hl); border-radius: 3px; }
+
+    /* =====================================================
+       LAYOUT
+    ===================================================== */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 60px;
+      background: rgba(10,10,15,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: .55rem;
+      font-weight: 700; font-size: 1.15rem; letter-spacing: -.5px;
+      color: var(--text);
+    }
+    .nav-logo .dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 6px var(--accent); }
+      50%      { box-shadow: 0 0 18px var(--accent); }
+    }
+    .nav-tabs { display: flex; gap: .25rem; }
+    .nav-tab {
+      padding: .4rem .9rem;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 500;
+      transition: all .15s;
+    }
+    .nav-tab:hover { background: var(--card); color: var(--text); }
+    .nav-tab.active { background: var(--accent); color: #fff; }
+
+    /* MAIN */
+    main { flex: 1; padding: 2.5rem 2rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+    /* SECTION */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* =====================================================
+       HERO
+    ===================================================== */
+    .hero {
+      text-align: center;
+      padding: 3rem 0 2.5rem;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .3rem .9rem;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: .78rem;
+      font-family: var(--mono);
+      color: var(--accent2);
+      margin-bottom: 1.5rem;
+      background: rgba(108,99,255,.07);
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 520px;
+      margin: 0 auto 2rem;
+    }
+
+    /* =====================================================
+       DEPLOY CARD
+    ===================================================== */
+    .deploy-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 2rem;
+    }
+    .deploy-card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .deploy-card h2 .icon { font-size: 1.2rem; }
+
+    /* project name input */
+    .field { margin-bottom: 1.25rem; }
+    .field label {
+      display: block;
+      font-size: .82rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: .4rem;
+      font-family: var(--mono);
+      letter-spacing: .5px;
+    }
+    .field input {
+      width: 100%;
+      padding: .65rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: .95rem;
+      transition: border .15s;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field input::placeholder { color: var(--muted); }
+
+    /* DROP ZONE */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      background: var(--surface);
+    }
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: var(--accent);
+      background: rgba(108,99,255,.05);
+    }
+    .dropzone.drag-over { transform: scale(1.01); }
+    .dropzone-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+    .dropzone p { color: var(--muted); font-size: .9rem; }
+    .dropzone p strong { color: var(--text); }
+    .dropzone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+      width: 100%; height: 100%;
+    }
+
+    /* FILE LIST */
+    .file-list { margin-top: 1.25rem; display: flex; flex-direction: column; gap: .4rem; }
+    .file-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .55rem .9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: .85rem;
+    }
+    .file-item .file-name { flex: 1; font-family: var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item .file-size { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+    .file-item .file-remove {
+      background: none; color: var(--muted); font-size: 1rem; padding: 0 .25rem;
+      transition: color .15s;
+    }
+    .file-item .file-remove:hover { color: var(--danger); }
+
+    /* DEPLOY BUTTON */
+    .btn-deploy {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: .85rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      transition: opacity .15s, transform .1s;
+      letter-spacing: .3px;
+    }
+    .btn-deploy:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+    .btn-deploy:active { transform: translateY(0); }
+    .btn-deploy:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* PROGRESS */
+    .progress-wrap { margin-top: 1.25rem; display: none; }
+    .progress-wrap.visible { display: block; }
+    .progress-bar-bg {
+      height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 3px;
+      transition: width .3s;
+      width: 0%;
+    }
+    .progress-label { font-size: .8rem; color: var(--muted); margin-top: .4rem; font-family: var(--mono); }
+
+    /* SUCCESS BANNER */
+    .success-banner {
+      display: none;
+      background: rgba(34,211,160,.07);
+      border: 1px solid rgba(34,211,160,.3);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    .success-banner.visible { display: block; }
+    .success-banner h3 { color: var(--success); font-size: 1rem; margin-bottom: .75rem; }
+    .link-display {
+      display: flex; align-items: center; gap: .5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: .55rem .9rem;
+    }
+    .link-display a {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: .9rem;
+      color: var(--accent2);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .btn-copy {
+      padding: .35rem .75rem;
+      background: var(--accent);
+      color: #fff;
+      font-size: .8rem;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: opacity .15s;
+    }
+    .btn-copy:hover { opacity: .85; }
+
+    /* =====================================================
+       PROJECTS GRID
+    ===================================================== */
+    .projects-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .projects-header h2 { font-size: 1.2rem; font-weight: 600; }
+    .btn-refresh {
+      padding: .4rem .9rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: var(--radius-sm);
+      font-size: .85rem;
+      transition: all .15s;
+    }
+    .btn-refresh:hover { color: var(--text); border-color: var(--border-hl); }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      transition: border-color .15s, transform .15s;
+    }
+    .project-card:hover { border-color: var(--border-hl); transform: translateY(-2px); }
+    .project-card-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: .75rem;
+    }
+    .project-name { font-weight: 600; font-size: .95rem; }
+    .project-date { font-size: .75rem; color: var(--muted); margin-top: .15rem; font-family: var(--mono); }
+    .btn-delete {
+      background: none; color: var(--muted); font-size: 1.1rem;
+      padding: .1rem .3rem;
+      border-radius: 4px;
+      transition: all .15s;
+    }
+    .btn-delete:hover { color: var(--danger); background: rgba(255,92,122,.1); }
+    .project-link {
+      font-family: var(--mono);
+      font-size: .78rem;
+      color: var(--accent2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .4rem .7rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: .5rem;
+      margin-bottom: .75rem;
+    }
+    .project-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .project-meta { display: flex; gap: 1rem; }
+    .meta-item { font-size: .78rem; color: var(--muted); display: flex; align-items: center; gap: .3rem; }
+    .meta-item strong { color: var(--text); }
+
+    .empty-state {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state p { font-size: .95rem; }
+
+    /* =====================================================
+       TOAST
+    ===================================================== */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      padding: .75rem 1.25rem;
+      border-radius: var(--radius-sm);
+      font-size: .9rem;
+      font-weight: 500;
+      z-index: 9999;
+      transform: translateY(6rem);
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { background: var(--success); color: #000; }
+    #toast.error   { background: var(--danger); color: #fff; }
+    #toast.info    { background: var(--accent); color: #fff; }
+
+    /* =====================================================
+       CONFIG SECTION
+    ===================================================== */
+    .config-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .config-card h3 {
+      font-size: 1rem; font-weight: 600; margin-bottom: .25rem;
+    }
+    .config-card p { font-size: .85rem; color: var(--muted); margin-bottom: 1.25rem; }
+    .config-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+    }
+    .code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      font-family: var(--mono);
+      font-size: .82rem;
+      line-height: 1.8;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .code-block .comment { color: var(--muted); }
+    .code-block .key { color: var(--accent2); }
+    .code-block .val { color: var(--success); }
+
+    /* =====================================================
+       RESPONSIVE
+    ===================================================== */
+    @media (max-width: 640px) {
+      nav { padding: 0 1rem; }
+      .nav-tab span { display: none; }
+      main { padding: 1.5rem 1rem; }
+      .config-row { grid-template-columns: 1fr; }
+      .projects-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">
+      <div class="dot"></div>
+      Deployify
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('deploy')">🚀 <span>Deploy</span></button>
+      <button class="nav-tab" onclick="showSection('projects')">📁 <span>Projetos</span></button>
+      <button class="nav-tab" onclick="showSection('config')">⚙️ <span>Config</span></button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ===== DEPLOY ===== -->
+    <div id="section-deploy" class="section active">
+      <div class="hero">
+        <div class="hero-badge">✦ hospedagem instantânea</div>
+        <h1>Arraste. Solte.<br/><span>Publique.</span></h1>
+        <p>Hospede qualquer site estático em segundos e receba um link público imediato.</p>
+      </div>
+
+      <div class="deploy-card">
+        <h2><span class="icon">📦</span> Novo deploy</h2>
+
+        <div class="field">
+          <label>NOME DO PROJETO (opcional)</label>
+          <input type="text" id="projectName" placeholder="meu-site-incrivel" />
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" multiple accept="*/*" />
+          <div class="dropzone-icon">☁️</div>
+          <p><strong>Arraste seus arquivos aqui</strong><br/>ou clique para selecionar</p>
+          <p style="margin-top:.5rem;font-size:.78rem;font-family:var(--mono);color:var(--muted)">HTML, CSS, JS, imagens, qualquer coisa</p>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+          <div class="progress-label" id="progressLabel">Enviando arquivos…</div>
+        </div>
+
+        <button class="btn-deploy" id="btnDeploy" disabled onclick="doDeploy()">
+          🚀 Fazer deploy
+        </button>
+
+        <div class="success-banner" id="successBanner">
+          <h3>✅ Site publicado com sucesso!</h3>
+          <div class="link-display">
+            <a id="deployedLink" href="#" target="_blank">—</a>
+            <button class="btn-copy" onclick="copyLink()">Copiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PROJECTS ===== -->
+    <div id="section-projects" class="section">
+      <div class="projects-header">
+        <h2>Seus projetos</h2>
+        <button class="btn-refresh" onclick="loadProjects()">↻ Atualizar</button>
+      </div>
+      <div class="projects-grid" id="projectsGrid">
+        <div class="empty-state">
+          <div class="emoji">📭</div>
+          <p>Nenhum projeto ainda. Faça seu primeiro deploy!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CONFIG ===== -->
+    <div id="section-config" class="section">
+      <div style="margin-bottom:1.5rem">
+        <h2 style="font-size:1.2rem;font-weight:600;margin-bottom:.3rem">⚙️ Configurações</h2>
+        <p style="color:var(--muted);font-size:.9rem">Como personalizar o domínio e as opções do servidor.</p>
+      </div>
+
+      <div class="config-card">
+        <h3>🌐 Trocar o domínio dos links</h3>
+        <p>No arquivo <code style="font-family:var(--mono);color:var(--accent2)">backend/server.js</code>, edite o bloco <code style="font-family:var(--mono);color:var(--accent2)">CONFIG</code>:</p>
+        <div class="code-block">
+<span class="comment">// backend/server.js — bloco CONFIG</span>
+<br/><br/>
+<span class="key">BASE_DOMAIN</span>: <span class="val">'meusite.com'</span>,       <span class="comment">// .com .online .com.br etc</span>
+<br/>
+<span class="key">PROTOCOL</span>:    <span class="val">'https'</span>,          <span class="comment">// http ou https</span>
+<br/>
+<span class="key">SUBDOMAIN_PREFIX</span>: <span class="val">''</span>,         <span class="comment">// 'app' → app.meusite.com</span>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3>🔧 Variáveis de ambiente (produção)</h3>
+        <p>Você também pode configurar via variáveis de ambiente, sem alterar o código:</p>
+        <div class="code-block">
+<span class="comment"># .env ou export no terminal</span>
+<br/><br/>
+<span class="key">BASE_DOMAIN</span>=<span class="val">meusite.online</span>
+<br/>
+<span class="key">PROTOCOL</span>=<span class="val">https</span>
+<br/>
+<span class="key">PORT</span>=<span class="val">3001</span>
+<br/>
+<span class="key">SUBDOMAIN_PREFIX</span>=<span class="val">app</span>
+<br/>
+<span class="key">MAX_UPLOAD_SIZE</span>=<span class="val">104857600</span>   <span class="comment"># 100 MB</span>
+<br/>
+<span class="key">SITES_DIR</span>=<span class="val">/var/deployify/sites</span>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3>🚀 Como rodar o projeto</h3>
+        <p>Passos para instalar e iniciar:</p>
+        <div class="code-block">
+<span class="comment"># 1. Instalar dependências</span>
+<br/>
+cd backend &amp;&amp; npm install
+<br/><br/>
+<span class="comment"># 2. Rodar em desenvolvimento</span>
+<br/>
+npm run dev
+<br/><br/>
+<span class="comment"># 3. Rodar em produção</span>
+<br/>
+npm start
+<br/><br/>
+<span class="comment"># 4. Com domínio próprio (exemplo)</span>
+<br/>
+BASE_DOMAIN=meusite.com PROTOCOL=https npm start
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3>☁️ Deploy em produção (Railway / Render)</h3>
+        <p>Para hospedar o próprio Deployify gratuitamente:</p>
+        <div class="code-block">
+<span class="comment"># Railway</span>
+<br/>
+railway login
+<br/>
+railway init
+<br/>
+railway up
+<br/><br/>
+<span class="comment"># Render — conecte o repositório e defina:</span>
+<br/>
+Root Directory: <span class="val">backend</span>
+<br/>
+Build Command: <span class="val">npm install</span>
+<br/>
+Start Command: <span class="val">npm start</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  // =====================================================
+  // CONFIG DO FRONTEND
+  // Troque pela URL do seu backend em produção
+  // =====================================================
+  const API_BASE = window.location.origin;
+  // =====================================================
+
+  let selectedFiles = [];
+  let filePathMap = {};
+
+  // ── Seções ──────────────────────────────────────────
+  function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'projects') loadProjects();
+  }
+
+  // ── Toast ────────────────────────────────────────────
+  function toast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 3000);
+  }
+
+  // ── Dropzone ─────────────────────────────────────────
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag-over');
+    handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+  function handleFiles(fileList) {
+    Array.from(fileList).forEach(file => {
+      const path = file.webkitRelativePath || file.name;
+      if (!selectedFiles.find(f => filePathMap[f.name + f.size] === path)) {
+        selectedFiles.push(file);
+        filePathMap[file.name + file.size] = path;
+      }
+    });
+    renderFileList();
+  }
+
+  function renderFileList() {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    selectedFiles.forEach((file, i) => {
+      const path = filePathMap[file.name + file.size] || file.name;
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `
+        <span class="file-name" title="${path}">${path}</span>
+        <span class="file-size">${formatSize(file.size)}</span>
+        <button class="file-remove" onclick="removeFile(${i})">✕</button>
+      `;
+      list.appendChild(item);
+    });
+    document.getElementById('btnDeploy').disabled = selectedFiles.length === 0;
+  }
+
+  function removeFile(i) {
+    const f = selectedFiles[i];
+    delete filePathMap[f.name + f.size];
+    selectedFiles.splice(i, 1);
+    renderFileList();
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // ── Deploy ───────────────────────────────────────────
+  async function doDeploy() {
+    if (selectedFiles.length === 0) return;
+
+    const btn = document.getElementById('btnDeploy');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressLabel = document.getElementById('progressLabel');
+    const successBanner = document.getElementById('successBanner');
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Enviando…';
+    successBanner.classList.remove('visible');
+    progressWrap.classList.add('visible');
+    progressFill.style.width = '0%';
+
+    const formData = new FormData();
+    const projectName = document.getElementById('projectName').value.trim();
+    if (projectName) formData.append('projectName', projectName);
+
+    selectedFiles.forEach((file, i) => {
+      formData.append('files', file, file.name);
+      formData.append('filePaths', filePathMap[file.name + file.size] || file.name);
+    });
+
+    try {
+      // Simula progresso visual
+      let prog = 0;
+      const tick = setInterval(() => {
+        prog = Math.min(prog + Math.random() * 15, 85);
+        progressFill.style.width = prog + '%';
+        progressLabel.textContent = `Enviando… ${Math.round(prog)}%`;
+      }, 200);
+
+      const res = await fetch(`${API_BASE}/api/deploy`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      clearInterval(tick);
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || 'Erro no servidor');
+
+      progressFill.style.width = '100%';
+      progressLabel.textContent = 'Deploy concluído! ✅';
+
+      const link = data.project.link;
+      document.getElementById('deployedLink').href = link;
+      document.getElementById('deployedLink').textContent = link;
+      successBanner.classList.add('visible');
+
+      toast('Site publicado com sucesso!', 'success');
+
+      // Reset
+      setTimeout(() => {
+        selectedFiles = [];
+        filePathMap = {};
+        renderFileList();
+        document.getElementById('projectName').value = '';
+        progressWrap.classList.remove('visible');
+        btn.textContent = '🚀 Fazer deploy';
+        btn.disabled = true;
+      }, 2000);
+
+    } catch (err) {
+      progressWrap.classList.remove('visible');
+      btn.textContent = '🚀 Fazer deploy';
+      btn.disabled = false;
+      toast('Erro: ' + err.message, 'error');
+    }
+  }
+
+  function copyLink() {
+    const link = document.getElementById('deployedLink').textContent;
+    navigator.clipboard.writeText(link).then(() => toast('Link copiado!', 'success'));
+  }
+
+  // ── Projetos ─────────────────────────────────────────
+  async function loadProjects() {
+    const grid = document.getElementById('projectsGrid');
+    grid.innerHTML = '<div class="empty-state"><div class="emoji">⏳</div><p>Carregando…</p></div>';
+    try {
+      const res = await fetch(`${API_BASE}/api/projects`);
+      const projects = await res.json();
+      if (projects.length === 0) {
+        grid.innerHTML = '<div class="empty-state"><div class="emoji">📭</div><p>Nenhum projeto ainda. Faça seu primeiro deploy!</p></div>';
+        return;
+      }
+      grid.innerHTML = projects.map(p => `
+        <div class="project-card" id="proj-${p.id}">
+          <div class="project-card-header">
+            <div>
+              <div class="project-name">${escHtml(p.name)}</div>
+              <div class="project-date">${new Date(p.createdAt).toLocaleString('pt-BR')}</div>
+            </div>
+            <button class="btn-delete" onclick="deleteProject('${p.id}')" title="Deletar">🗑</button>
+          </div>
+          <div class="project-link">
+            <span title="${p.link}">${p.link}</span>
+            <button class="btn-copy" onclick="navigator.clipboard.writeText('${p.link}').then(()=>toast('Copiado!','success'))">Copiar</button>
+          </div>
+          <div class="project-meta">
+            <div class="meta-item">📄 <strong>${p.files}</strong> arquivo${p.files !== 1 ? 's' : ''}</div>
+            <div class="meta-item">💾 <strong>${formatSize(p.size)}</strong></div>
+          </div>
+          <div style="margin-top:.9rem">
+            <a href="${p.link}" target="_blank" style="font-size:.82rem;color:var(--accent2);">↗ Abrir site</a>
+          </div>
+        </div>
+      `).join('');
+    } catch {
+      grid.innerHTML = '<div class="empty-state"><div class="emoji">❌</div><p>Erro ao carregar projetos.</p></div>';
+    }
+  }
+
+  async function deleteProject(id) {
+    if (!confirm('Deletar este projeto? Esta ação não pode ser desfeita.')) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/projects/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      document.getElementById('proj-' + id)?.remove();
+      toast('Projeto deletado.', 'info');
+      // Se grid ficou vazio
+      const grid = document.getElementById('projectsGrid');
+      if (!grid.children.length) {
+        grid.innerHTML = '<div class="empty-state"><div class="emoji">📭</div><p>Nenhum projeto ainda. Faça seu primeiro deploy!</p></div>';
+      }
+    } catch {
+      toast('Erro ao deletar projeto.', 'error');
+    }
+  }
+
+  function escHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+</script>
+</body>
+</html>

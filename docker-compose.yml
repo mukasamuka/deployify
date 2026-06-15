@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  deployify:
+    build: .
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      - PORT=3001
+      - BASE_DOMAIN=${BASE_DOMAIN:-localhost:3001}
+      - PROTOCOL=${PROTOCOL:-http}
+      - SUBDOMAIN_PREFIX=${SUBDOMAIN_PREFIX:-}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-100}
+      - SITES_DIR=/data/sites
+    volumes:
+      - deployify_sites:/data/sites
+      - deployify_db:/data/db
+    restart: unless-stopped
+
+volumes:
+  deployify_sites:
+  deployify_db:
